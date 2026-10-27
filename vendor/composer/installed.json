@@ -2,17 +2,17 @@
     "packages": [
         {
             "name": "blinkpay-nz/blink-debit-api-client-php",
-            "version": "1.0.3",
-            "version_normalized": "1.0.3.0",
+            "version": "1.0.8",
+            "version_normalized": "1.0.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/BlinkPay/Blink-Payments-API-Client-PHP.git",
-                "reference": "3bb0b00204fe28646069156565f5631b0219305e"
+                "reference": "9bc760a1886e3d22c45a18263d8cba5cf58af7e7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/BlinkPay/Blink-Payments-API-Client-PHP/zipball/3bb0b00204fe28646069156565f5631b0219305e",
-                "reference": "3bb0b00204fe28646069156565f5631b0219305e",
+                "url": "https://api.github.com/repos/BlinkPay/Blink-Payments-API-Client-PHP/zipball/9bc760a1886e3d22c45a18263d8cba5cf58af7e7",
+                "reference": "9bc760a1886e3d22c45a18263d8cba5cf58af7e7",
                 "shasum": ""
             },
             "require": {
@@ -23,7 +23,7 @@
             "require-dev": {
                 "nyholm/psr7": "^1.8",
                 "phpstan/phpstan": "^2.0",
-                "phpunit/phpunit": "^9.6 || ^10.0 || ^11.0",
+                "phpunit/phpunit": "^9.6 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
                 "psr/cache": "^1.0",
                 "psr/http-client": "^1.0",
                 "psr/http-factory": "^1.0",
@@ -39,7 +39,7 @@
                 "psr/simple-cache": "To persist access tokens in a PSR-16 cache via Psr16TokenCache (Laravel, CakePHP)",
                 "symfony/framework-bundle": "Bundle BlinkPay\\BlinkDebit\\Symfony\\BlinkDebitBundle (Symfony 6.1+)"
             },
-            "time": "2026-09-15T08:59:58+00:00",
+            "time": "2026-10-27T04:08:48+00:00",
             "type": "library",
             "extra": {
                 "laravel": {
