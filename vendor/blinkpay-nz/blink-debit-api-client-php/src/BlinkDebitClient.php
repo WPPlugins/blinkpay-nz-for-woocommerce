@@ -42,7 +42,7 @@ use BlinkPay\BlinkDebit\Request\SingleConsentRequest;
 class BlinkDebitClient
 {
     /** SDK version, sent in the User-Agent header so support can identify SDK traffic. */
-    public const VERSION = '1.0.8';
+    public const VERSION = '1.1.0';
 
     public const PRODUCTION_BASE_URL = 'https://debit.blinkpay.co.nz';
     public const SANDBOX_BASE_URL = 'https://sandbox.debit.blinkpay.co.nz';
@@ -121,6 +121,8 @@ class BlinkDebitClient
     /** Interval between status polls in the await helpers. */
     private const POLL_INTERVAL_MS = 1000;
 
+    private const AMOUNT_KEYS = ['amount', 'maximum_amount_payment', 'maximum_amount_period'];
+
     private string $clientId;
 
     private string $clientSecret;
@@ -135,6 +137,9 @@ class BlinkDebitClient
 
     /** @var callable(int): void Sleeps for a number of milliseconds. */
     private $sleep;
+
+    /** The integration's User-Agent suffix set by setAppInfo(), e.g. "name/1.0 (+https://shop.example/)". */
+    private ?string $appInfo = null;
 
     public function __construct(
         string $clientId,
@@ -217,6 +222,29 @@ class BlinkDebitClient
     public function setSleep(callable $sleep): void
     {
         $this->sleep = $sleep;
+    }
+
+    /**
+     * Identifies the integration built on this SDK in the User-Agent of every
+     * request, including the token request, so BlinkPay support can find its
+     * traffic. Calling it again replaces the previous value.
+     *
+     * @param string      $name    e.g. "blinkpay-nz-for-woocommerce".
+     * @param string      $version e.g. "1.2.2".
+     * @param string|null $url     The merchant site's absolute http(s) URL; pass null, not '', to omit it.
+     *
+     * @throws BlinkDebitApiException When a value is empty, is not a valid product
+     *                                token or http(s) URL, or could inject a header.
+     */
+    public function setAppInfo(string $name, string $version, ?string $url = null): self
+    {
+        $appInfo = Validation::productToken($name, 'app name') . '/' . Validation::productToken($version, 'app version');
+        if ($url !== null) {
+            $appInfo .= ' (+' . Validation::appUrl($url, 'app URL') . ')';
+        }
+        $this->appInfo = $appInfo;
+
+        return $this;
     }
 
     /**
@@ -395,7 +423,12 @@ class BlinkDebitClient
      */
     public function createQuickPayment(array $payload, string $idempotencyKey, ?RequestOptions $options = null): array
     {
-        return $this->request('POST', '/quick-payments', $payload, $this->headersFor($options, $idempotencyKey));
+        return $this->request(
+            'POST',
+            '/quick-payments',
+            self::withoutSurchargeFields($payload),
+            $this->headersFor($options, $idempotencyKey)
+        );
     }
 
     /**
@@ -601,7 +634,12 @@ class BlinkDebitClient
      */
     public function createSingleConsent(array $payload, string $idempotencyKey, ?RequestOptions $options = null): array
     {
-        return $this->request('POST', '/single-consents', $payload, $this->headersFor($options, $idempotencyKey));
+        return $this->request(
+            'POST',
+            '/single-consents',
+            self::withoutSurchargeFields($payload),
+            $this->headersFor($options, $idempotencyKey)
+        );
     }
 
     /**
@@ -708,7 +746,12 @@ class BlinkDebitClient
      */
     public function createEnduringConsent(array $payload, string $idempotencyKey, ?RequestOptions $options = null): array
     {
-        return $this->request('POST', '/enduring-consents', $payload, $this->headersFor($options, $idempotencyKey));
+        return $this->request(
+            'POST',
+            '/enduring-consents',
+            self::withoutSurchargeFields($payload),
+            $this->headersFor($options, $idempotencyKey)
+        );
     }
 
     /**
@@ -813,7 +856,7 @@ class BlinkDebitClient
         return $this->request(
             'POST',
             '/fixed-recurring-payments',
-            $payload,
+            self::withoutSurchargeFields($payload),
             $this->tracingHeadersFor($options, $idempotencyKey)
         );
     }
@@ -874,7 +917,12 @@ class BlinkDebitClient
      */
     public function createPayment(array $payload, string $idempotencyKey, ?RequestOptions $options = null): array
     {
-        return $this->request('POST', '/payments', $payload, $this->headersFor($options, $idempotencyKey));
+        return $this->request(
+            'POST',
+            '/payments',
+            self::withoutSurchargeFields($payload),
+            $this->headersFor($options, $idempotencyKey)
+        );
     }
 
     /**
@@ -1097,7 +1145,12 @@ class BlinkDebitClient
             $this->assertUuid($payload['payment_id'], self::LABEL_PAYMENT_ID);
         }
 
-        return $this->request('POST', '/refunds', $payload, $this->headersFor($options, $idempotencyKey));
+        return $this->request(
+            'POST',
+            '/refunds',
+            self::withoutSurchargeFields($payload),
+            $this->headersFor($options, $idempotencyKey)
+        );
     }
 
     /**
@@ -1357,7 +1410,9 @@ class BlinkDebitClient
 
     private function userAgentHeader(): string
     {
-        return 'User-Agent: blink-debit-api-client-php/' . self::VERSION . ' php/' . PHP_VERSION;
+        $userAgent = 'User-Agent: blink-debit-api-client-php/' . self::VERSION . ' php/' . PHP_VERSION;
+
+        return $this->appInfo === null ? $userAgent : $userAgent . ' ' . $this->appInfo;
     }
 
     /**
@@ -1476,6 +1531,30 @@ class BlinkDebitClient
         }
 
         return $path . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * Drops the read-only surcharge fields Blink returns on amounts and
+     * consents, so an amount copied from a GET response can be sent back: a
+     * consent or quick payment request carrying them is rejected with a 400,
+     * and POST /payments ignores them.
+     *
+     * @param array<string, mixed> $payload
+     *
+     * @return array<string, mixed>
+     */
+    private static function withoutSurchargeFields(array $payload): array
+    {
+        unset($payload['surcharge_options']);
+        foreach (self::AMOUNT_KEYS as $key) {
+            $amount = $payload[$key] ?? null;
+            if (is_array($amount)) {
+                unset($amount['surcharge'], $amount['total_charge']);
+                $payload[$key] = $amount;
+            }
+        }
+
+        return $payload;
     }
 
     /**
