@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'blinkpay/blinkpay-nz-for-woocommerce',
-        'pretty_version' => '1.2.2',
-        'version' => '1.2.2.0',
-        'reference' => 'ffe540124e2b6443f53dc41f4077a288588cb875',
+        'pretty_version' => '1.2.3',
+        'version' => '1.2.3.0',
+        'reference' => '7827ca0c7200f433fa42e384a88522007319415c',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -20,9 +20,9 @@
             'dev_requirement' => false,
         ),
         'blinkpay/blinkpay-nz-for-woocommerce' => array(
-            'pretty_version' => '1.2.2',
-            'version' => '1.2.2.0',
-            'reference' => 'ffe540124e2b6443f53dc41f4077a288588cb875',
+            'pretty_version' => '1.2.3',
+            'version' => '1.2.3.0',
+            'reference' => '7827ca0c7200f433fa42e384a88522007319415c',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

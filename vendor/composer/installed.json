@@ -40,6 +40,7 @@
                 "symfony/framework-bundle": "Bundle BlinkPay\\BlinkDebit\\Symfony\\BlinkDebitBundle (Symfony 6.1+)"
             },
             "time": "2026-11-13T10:04:18+00:00",
+            "published-time": "2026-11-13T10:11:06+00:00",
             "type": "library",
             "extra": {
                 "laravel": {
